@@ -75,7 +75,7 @@ export const CreateCallSchema = z.object({
     .describe("Language for the phone conversation: 'en' for English or 'es' for Spanish"),
   timezone: z.string()
     .default("America/New_York")
-    .describe("Timezone for the call (e.g., 'America/New_York', 'Europe/Madrid')"),
+    .describe("Timezone for the call (e.g., 'America/New_York', 'America/Los_Angeles')"),
   is_urgent: z.boolean()
     .default(false)
     .optional()

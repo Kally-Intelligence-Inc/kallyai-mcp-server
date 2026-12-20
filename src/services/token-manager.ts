@@ -9,7 +9,7 @@ import { homedir } from "os";
 import { join } from "path";
 import axios from "axios";
 import { z } from "zod";
-import { API_BASE_URL } from "../constants.js";
+import { API_BASE_URL, USER_AGENT } from "../constants.js";
 
 const TOKEN_FILE = join(homedir(), ".kallyai_token.json");
 
@@ -79,7 +79,8 @@ async function refreshToken(refreshToken: string): Promise<TokenData> {
       `${API_BASE_URL}/auth/refresh`,
       { refresh_token: refreshToken },
       {
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },
+        maxRedirects: 0,
         timeout: 10000,
       }
     );

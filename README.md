@@ -1,18 +1,19 @@
 # KallyAI MCP Server
 
-MCP (Model Context Protocol) server for KallyAI API - an AI phone assistant that makes calls on your behalf.
+Connect an MCP host to KallyAI, an executive assistant for US tasks. Compare quotes, draft a follow-up, coordinate a meeting, or call a business. Check the saved result before treating the work as done.
 
-## Overview
+## Start with a draft
 
-This MCP server enables LLM agents to interact with the KallyAI API to:
-- Make AI phone calls for restaurant reservations, medical appointments, hotel bookings, and general inquiries
-- Retrieve call history and details
-- Get call transcripts
-- Check subscription status and usage statistics
+> Compare a $330 quote plus $65 delivery with $360 including delivery. I need the order by Thursday at 10 am Chicago time. The second vendor only promises to ship on Thursday. Draft one question about arrival. Do not contact either vendor or place an order.
 
-## Features
+1. **kallyai_prepare_task** creates a local, ten-minute preview. Choose research, email, scheduling or follow-up.
+2. **kallyai_submit_task** asks the user to approve the exact request in a form. Sending may use credits or contact other people.
+3. **kallyai_list_tasks** lists saved tasks and subtasks. Use `next_offset` to read another page.
+4. **kallyai_get_task** reads a saved goal or the latest reply for one conversation.
 
-### Tools
+These four tools require a local single-user **stdio** connection. Submission additionally requires a host with MCP form elicitation. Without a form, review the draft in [KallyAI](https://kallyai.com/app) yourself. [See the example, controls and retry rules](USAGE.md#reviewed-assignments-in-stdio).
+
+## Call and account tools
 
 1. **kallyai_create_call** - Make an AI phone call
    - Restaurant reservations
@@ -38,7 +39,7 @@ This MCP server enables LLM agents to interact with the KallyAI API to:
 npx kallyai-mcp-server --setup
 ```
 
-Follow the prompts to sign in at https://kallyai.com/app
+Follow the browser sign-in opened by the command. Do not copy the callback URL or token into chat. See [setup](SETUP.md) for the account and browser requirements.
 
 ### Step 2: Install in Claude Desktop
 
@@ -61,7 +62,7 @@ Add to your Claude Desktop config (`~/Library/Application Support/Claude/claude_
 
 ### Step 3: Restart Claude Desktop
 
-Done! Try: "Call a restaurant and make a reservation"
+Ask for a preview of the example above and check the proposed task. No call is needed to verify the setup.
 
 ## Verification
 
@@ -84,7 +85,7 @@ ls -la ~/.kallyai_token.json
 - Make sure you completed the sign-in flow at https://kallyai.com/app
 
 ### "Command not found: npx"
-- Install Node.js from https://nodejs.org (version 18 or higher)
+- Install Node.js from https://nodejs.org (version 20 or higher)
 - Restart your terminal after installation
 
 ### "Server not showing in Claude Desktop"
@@ -93,7 +94,7 @@ ls -la ~/.kallyai_token.json
 - Restart Claude Desktop completely (quit and reopen)
 
 ### "quota_exceeded" error
-- You've used all available minutes
+- Check your remaining credits before trying again.
 - Upgrade your plan at https://kallyai.com/app/settings
 
 ## Authentication
@@ -116,12 +117,14 @@ npm run build
 npm start
 ```
 
-### As an HTTP server (remote)
+### Testing the six legacy tools over HTTP
+
+Keep this service private. The Node HTTP transport uses one local account and cannot isolate different users. The hosted ChatGPT connector and partner calls API use separate authorization.
 
 ```bash
 npm install
 npm run build
-TRANSPORT=http PORT=3000 npm start
+KALLYAI_HTTP_HOST=127.0.0.1 TRANSPORT=http PORT=3000 npm start
 ```
 
 ## Configuration
@@ -129,6 +132,7 @@ TRANSPORT=http PORT=3000 npm start
 Environment variables:
 - `TRANSPORT`: Set to `http` for HTTP server, default is `stdio`
 - `PORT`: HTTP server port (default: 3000)
+- `KALLYAI_HTTP_HOST`: bind address, set 127.0.0.1 for loopback only
 - `ALLOWED_ORIGINS`: Comma-separated list of allowed CORS origins for HTTP mode (default: `https://claude.ai,https://www.anthropic.com`)
 
 ### Security Features (HTTP Mode)
@@ -141,17 +145,19 @@ When running in HTTP mode, the server includes:
 
 ## Example Tool Calls
 
+These examples use fictional US numbers. Never dial them. The direct call tool starts a call. Confirm the destination, timing, disclosure limits and permitted action with the user first.
+
 ### Create a restaurant reservation
 
 ```json
 {
   "task_category": "restaurant",
   "task_description": "Reserve a table for 4 people at 7pm",
-  "respondent_phone": "+14155551234",
+  "respondent_phone": "+14155550123",
   "business_name": "Italian Bistro",
   "user_name": "John Smith",
   "party_size": 4,
-  "appointment_date": "2026-01-28",
+  "appointment_date": "2027-01-28",
   "appointment_time": "19:00",
   "timezone": "America/New_York"
 }
@@ -165,7 +171,7 @@ Note: No `access_token` parameter needed - authentication is automatic!
 {
   "task_category": "clinic",
   "task_description": "Schedule a dental checkup",
-  "respondent_phone": "+14155551234",
+  "respondent_phone": "+14155550123",
   "user_name": "Jane Doe",
   "time_preference_text": "morning before 11am",
   "timezone": "America/New_York"
@@ -178,25 +184,25 @@ Note: No `access_token` parameter needed - authentication is automatic!
 {
   "task_category": "general",
   "task_description": "Ask if they have iPhone 15 in stock and the price",
-  "respondent_phone": "+34900000000",
-  "business_name": "Phone Store",
+  "respondent_phone": "+14155550129",
+  "business_name": "Example Store",
   "call_language": "es",
-  "timezone": "Europe/Madrid"
+  "timezone": "America/Los_Angeles"
 }
 ```
 
-**Tested successfully!** See [TEST-RESULTS.md](TEST-RESULTS.md) for verification.
+These are sample inputs only. Run `npm test` for offline checks. The tests do not place calls.
 
-## Response Formats
+## Call and account response formats
 
-All tools support two response formats:
+The six call and account tools support two response formats:
 - `markdown` (default): Human-readable formatted text
 - `json`: Machine-readable structured data
 
 ## Error Handling
 
 The server provides detailed error messages for common scenarios:
-- `quota_exceeded`: User out of minutes, needs to upgrade
+- `quota_exceeded`: User out of credits, needs to upgrade
 - `missing_phone_number`: Invalid phone number format
 - `emergency_number`: Cannot call emergency services
 - `country_restriction`: Country not supported
@@ -224,13 +230,9 @@ Base URL: `https://api.kallyai.com/v1`
 
 See the [API Reference](https://api.kallyai.com/docs) for complete documentation.
 
-## Supported Countries
+## Service region
 
-- United States
-- Canada
-- United Kingdom
-- Spain
-- Most European countries
+United States
 
 ## Supported Languages
 
@@ -241,29 +243,11 @@ See the [API Reference](https://api.kallyai.com/docs) for complete documentation
 
 **Full Privacy Policy**: [PRIVACY.md](PRIVACY.md)
 
-### Data Collection & Usage
+### Data flow
 
-The KallyAI MCP Server **does NOT collect or store any user data**. It operates as a pass-through service:
+The connector reads and can refresh the owner-only OAuth file at `~/.kallyai_token.json`. Assignment previews stay in process memory for at most ten minutes. Your MCP host receives the preview. Check the host’s privacy settings before including personal information.
 
-- **Authentication**: OAuth2 tokens stored locally in `~/.kallyai_token.json` (owner-only permissions)
-- **No Logging**: Conversation history and personal information are not logged
-- **No Analytics**: No telemetry or usage tracking
-- **Secure Transit**: All API requests use HTTPS/TLS encryption
-- **Third-Party Service**: Requests are forwarded to KallyAI API (https://api.kallyai.com) - see [KallyAI Privacy Policy](https://kallyai.com/privacy-policy)
-
-### What Data is Transmitted
-
-When you use this MCP server, the following data is sent to the KallyAI API:
-- Phone numbers you request to call
-- Task descriptions for the AI assistant
-- Call settings (language, timezone, etc.)
-- Your OAuth2 authentication token
-
-### Data Retention
-
-- **Local tokens**: Stored until manually deleted (`rm ~/.kallyai_token.json`)
-- **Call data**: Retained by KallyAI according to their privacy policy
-- **MCP server**: Does not retain any data between sessions
+Approved requests go to the KallyAI API over HTTPS. They can include the task text, conversation identifier or, for calls, contact details and settings. The service retains account records under its [privacy policy](https://kallyai.com/privacy-policy). Tool results share selected details with the connected host.
 
 ### User Rights
 
@@ -282,7 +266,7 @@ Privacy questions:
 
 ## License
 
-MIT
+[Kally Intelligence, Inc. Software License Agreement](LICENSE)
 
 ## Support
 

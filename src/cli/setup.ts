@@ -107,31 +107,46 @@ async function findAvailablePort(): Promise<number> {
   throw new Error(`No available port in range ${CALLBACK_PORT_RANGE.start}-${CALLBACK_PORT_RANGE.end}`);
 }
 
+/** Only a response for the outstanding loopback visit may complete sign-in. */
+export function readSignInCallback(method: string | undefined, target: string | undefined, expectedState: string): AuthResult | null {
+  if (method !== "GET" || !target?.startsWith("/?") || !expectedState) return null;
+  const params = new URL(target, "http://127.0.0.1").searchParams;
+  if (params.getAll("state").length !== 1 || params.get("state") !== expectedState) return null;
+  if (["access_token", "refresh_token", "error", "expires_in"].some(key => params.getAll(key).length > 1)) return null;
+  if (params.has("error")) return { state: expectedState, error: "sign_in_failed" };
+  const validFor = params.get("expires_in");
+  if (validFor !== null && (!/^\d+$/.test(validFor) || !Number.isSafeInteger(Number(validFor)) || Number(validFor) <= 0)) return null;
+  const access = params.get("access_token")?.trim();
+  const refresh = params.get("refresh_token")?.trim();
+  if (!access || !refresh) return { state: expectedState, error: "incomplete_session" };
+  return {
+    access_token: access, refresh_token: refresh, state: expectedState,
+    expires_in: validFor === null ? undefined : Number(validFor),
+  };
+}
+
 /**
  * Start local server and wait for OAuth callback
  */
 function startCallbackServer(port: number, expectedState: string): Promise<AuthResult> {
   return new Promise((resolve, reject) => {
     const server = createServer((req: IncomingMessage, res: ServerResponse) => {
-      const url = new URL(req.url || "/", `http://127.0.0.1:${port}`);
-      const params = url.searchParams;
-
-      // Parse callback parameters
-      const result: AuthResult = {
-        access_token: params.get("access_token") || undefined,
-        refresh_token: params.get("refresh_token") || undefined,
-        expires_in: params.get("expires_in") ? parseInt(params.get("expires_in")!) : undefined,
-        state: params.get("state") || undefined,
-        error: params.get("error") || undefined,
-      };
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      const result = readSignInCallback(req.method, req.url, expectedState);
+      if (!result) {
+        res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("This request is not part of the current KallyAI sign-in.");
+        return;
+      }
 
       // Send response to browser
-      const isSuccess = result.access_token && !result.error;
+      const isSuccess = result.access_token && result.refresh_token && !result.error;
       const title = isSuccess ? "Authentication Successful!" : "Authentication Failed";
       const color = isSuccess ? "#00d4ff" : "#f87171";
       const message = isSuccess
         ? "You can close this window and return to your terminal."
-        : result.error || "Unknown error occurred";
+        : "Return to the terminal and start a new sign-in.";
 
       res.writeHead(200, { "Content-Type": "text/html" });
       res.end(`<!DOCTYPE html>
@@ -187,11 +202,11 @@ async function authenticate(): Promise<TokenData> {
 
   // Check for errors
   if (result.error) {
-    throw new Error(`Authentication failed: ${result.error}`);
+    throw new Error("Authentication failed. Start a new sign-in.");
   }
 
-  if (!result.access_token) {
-    throw new Error("No access token received");
+  if (!result.access_token || !result.refresh_token) {
+    throw new Error("The sign-in did not return a complete session.");
   }
 
   // Validate CSRF state
@@ -205,7 +220,7 @@ async function authenticate(): Promise<TokenData> {
 
   return {
     access_token: result.access_token,
-    refresh_token: result.refresh_token || "",
+    refresh_token: result.refresh_token,
     expires_at: expiresAt,
   };
 }
@@ -329,10 +344,10 @@ Run: npx kallyai-mcp-server --setup
 📚 Next Steps:
   1. Configure Claude Desktop to use this MCP server
   2. Restart Claude Desktop
-  3. Start making AI phone calls!
+  3. Try a research draft or check saved work. Submission requires an approval form.
 
 📖 For Claude Desktop configuration, see:
-   https://github.com/Kally-Intelligence-Inc/kallyai-mcp-server#installation
+   https://github.com/Kally-Intelligence-Inc/kallyai-mcp-server#quick-start
 
 Need help? Email us at support@kallyintelligence.com
 `);

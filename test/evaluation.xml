@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic Lakeside fixture only. Do not aim evaluation questions at a live account. -->
+<evaluation>
+  <qa_pair>
+    <question>For the Lakeside workshop, compare the two room quotes including mandatory fees. Which room is cheaper? Return the room name only.</question>
+    <answer>River</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>What is the full dollar difference between the two Lakeside room quotes after mandatory fees? Return an integer.</question>
+    <answer>25</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which of the Lakeside rooms satisfies both the step-free access requirement and the 30-seat minimum? Return its name.</question>
+    <answer>Cedar</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Use the confirmed time zones in the two Lakeside speaker replies. Convert both to Chicago time. How many minutes apart are the starts?</question>
+    <answer>30</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which Lakeside speaker can join the Chicago session at 11 am local time? Return the first name only.</question>
+    <answer>Mika</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Combine advance registrations with last-minute cancellations in the attendance records. How many guests need a seat?</question>
+    <answer>32</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>After cancellations, how many spare seats would Cedar have for the registered guests? Count guests only.</question>
+    <answer>4</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Given actual attendance, what is the least total dollar cost of the two snack quotes including delivery? Quotes cover exactly the guest count. Return an integer.</question>
+    <answer>150</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>For the room with enough seats and confirmed step-free access, add the cheaper snack service for actual attendance. What combined cost should be budgeted in whole dollars?</question>
+    <answer>550</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Read the Lakeside communications and room records. The drafted note asks for the least expensive room. Which room name must replace that choice for both sufficient capacity and step-free access?</question>
+    <answer>Cedar</answer>
+  </qa_pair>
+</evaluation>
