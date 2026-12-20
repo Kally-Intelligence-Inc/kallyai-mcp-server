@@ -2,6 +2,11 @@
  * Constants for KallyAI MCP Server
  */
 
+import { createRequire } from "node:module";
+
+// Use the installed package version for discovery, CLI output and the API client.
+export const VERSION: string = createRequire(import.meta.url)("../package.json").version;
+export const USER_AGENT = "KallyAI-MCP/" + VERSION;
 export const API_BASE_URL = "https://api.kallyai.com/v1";
 export const CHARACTER_LIMIT = 25000;
 

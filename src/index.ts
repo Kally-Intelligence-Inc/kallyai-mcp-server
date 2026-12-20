@@ -2,16 +2,16 @@
 /**
  * KallyAI MCP Server
  *
- * MCP server for KallyAI API - an AI phone assistant that makes calls on your behalf.
- * Supports restaurant reservations, medical appointments, hotel bookings, and general inquiries.
+ * Executive assignments for the local account and the existing call tools.
  */
 
+import { VERSION } from "./constants.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import express from "express";
 import cors from "cors";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 
 // Import schemas
@@ -26,12 +26,13 @@ import {
 
 // Import tool implementations
 import { createCall, listCalls, getCall, getTranscript } from "./tools/calls.js";
+import { registerTaskTools } from "./tools/tasks.js";
 import { getSubscription, getStatistics } from "./tools/user.js";
 
 // Create MCP server instance
 const server = new McpServer({
   name: "kallyai-mcp-server",
-  version: "1.0.0",
+  version: VERSION,
 });
 
 /**
@@ -44,12 +45,12 @@ server.registerTool(
     title: "Create KallyAI Phone Call",
     description: `Make an AI phone call to a business to accomplish a task such as making a reservation, scheduling an appointment, or asking questions.
 
-This tool creates a phone call where an AI assistant will speak with a human at the specified phone number to complete the requested task. The AI can handle restaurant reservations, medical appointments, hotel bookings, and general inquiries.
+Only use this tool after the user authorizes the specific US call, recipient and limits. It can spend credits. Never use a call to bypass a declined assignment. This tool creates a phone call where an AI assistant will speak with a human at the specified phone number to complete the requested task. The AI can handle restaurant reservations, medical appointments, hotel bookings, and general inquiries.
 
 Args:
   - task_category (enum): Type of call - 'restaurant', 'clinic', 'hotel', or 'general'
   - task_description (string): What the AI should accomplish (10-1000 characters)
-  - respondent_phone (string): Phone number to call in E.164 format (e.g., +14155551234)
+  - respondent_phone (string): Phone number to call in E.164 format (e.g., +14155550123)
   - business_name (string, optional): Name of the business
   - user_name (string, optional): Name for the reservation/appointment
   - user_phone (string, optional): User's callback number in E.164 format
@@ -81,19 +82,19 @@ Returns:
   }
 
 Examples:
-  - Restaurant reservation: task_category='restaurant', task_description='Reserve table for 4 at 7pm', respondent_phone='+14155551234', party_size=4, appointment_date='2026-01-28', appointment_time='19:00'
-  - Medical appointment: task_category='clinic', task_description='Schedule dental checkup', respondent_phone='+14155551234', time_preference_text='morning before 11am'
-  - General inquiry: task_category='general', task_description='Ask if they have iPhone 15 in stock and the price', respondent_phone='+14155551234'
+  - Restaurant reservation: task_category='restaurant', task_description='Reserve table for 4 at 7pm', respondent_phone='+14155550123', party_size=4, appointment_date='2027-01-28', appointment_time='19:00'
+  - Medical appointment: task_category='clinic', task_description='Schedule dental checkup', respondent_phone='+14155550123', time_preference_text='morning before 11am'
+  - General inquiry: task_category='general', task_description='Ask if they have iPhone 15 in stock and the price', respondent_phone='+14155550123'
 
 Error Handling:
-  - Returns quota_exceeded (402) if user is out of minutes - suggests upgrade
+  - Returns quota_exceeded (402) if user is out of credits - suggests upgrade
   - Returns missing_phone_number (422) if phone is invalid
   - Returns emergency_number (422) if trying to call 911/emergency services
   - Returns country_restriction (403) if country not supported`,
     inputSchema: CreateCallSchema,
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: false,
       openWorldHint: true,
     },
@@ -145,7 +146,7 @@ Examples:
   - Get recent 10 calls: limit=10, offset=0
 
 Error Handling:
-  - Returns 401 if authentication token is invalid or expired (run: kallyai login)
+  - Returns 401 if authentication token is invalid or expired (run: npx kallyai-mcp-server --setup)
   - Automatically truncates if response exceeds character limit`,
     inputSchema: ListCallsSchema,
     annotations: {
@@ -196,7 +197,7 @@ Examples:
 
 Error Handling:
   - Returns call_not_found (404) if call doesn't exist or user doesn't have access
-  - Returns 401 if authentication token is invalid (run: kallyai login)`,
+  - Returns 401 if authentication token is invalid (run: npx kallyai-mcp-server --setup)`,
     inputSchema: GetCallSchema,
     annotations: {
       readOnlyHint: true,
@@ -244,7 +245,7 @@ Examples:
 Error Handling:
   - Returns transcript_not_found (404) if no transcript is available yet
   - Returns call_not_found (404) if call doesn't exist
-  - Returns 401 if authentication token is invalid (run: kallyai login)`,
+  - Returns 401 if authentication token is invalid (run: npx kallyai-mcp-server --setup)`,
     inputSchema: GetTranscriptSchema,
     annotations: {
       readOnlyHint: true,
@@ -290,7 +291,7 @@ Returns:
   }
 
 Error Handling:
-  - Returns 401 if authentication token is invalid or expired (run: kallyai login)`,
+  - Returns 401 if authentication token is invalid or expired (run: npx kallyai-mcp-server --setup)`,
     inputSchema: GetSubscriptionSchema,
     annotations: {
       readOnlyHint: true,
@@ -336,7 +337,7 @@ Returns:
   }
 
 Error Handling:
-  - Returns 401 if authentication token is invalid or expired (run: kallyai login)`,
+  - Returns 401 if authentication token is invalid or expired (run: npx kallyai-mcp-server --setup)`,
     inputSchema: GetStatisticsSchema,
     annotations: {
       readOnlyHint: true,
@@ -352,6 +353,7 @@ Error Handling:
  * Run server with stdio transport (local)
  */
 async function runStdio() {
+  registerTaskTools(server);
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error("KallyAI MCP server running via stdio");
@@ -410,8 +412,10 @@ async function runHTTP() {
   });
 
   const port = parseInt(process.env.PORT || "3000");
-  app.listen(port, () => {
-    console.error(`KallyAI MCP server running on http://localhost:${port}/mcp`);
+  const listener = app.listen({ port, host: process.env.KALLYAI_HTTP_HOST }, () => {
+    const address = listener.address();
+    const boundPort = address && typeof address === "object" ? address.port : port;
+    console.error(`KallyAI MCP server running on http://localhost:${boundPort}/mcp`);
   });
 }
 
@@ -432,7 +436,7 @@ async function main() {
   // Handle --help command
   if (args.includes("--help") || args.includes("-h")) {
     console.log(`
-KallyAI MCP Server - AI Phone Assistant Integration
+KallyAI MCP Server - Executive Assistant (task review requires stdio)
 
 USAGE:
   kallyai-mcp-server [OPTIONS]
@@ -445,6 +449,7 @@ OPTIONS:
 ENVIRONMENT VARIABLES:
   TRANSPORT       Server transport mode: "stdio" (default) or "http"
   PORT            HTTP server port (default: 3000, only for http mode)
+  KALLYAI_HTTP_HOST  Bind address for the six legacy HTTP tools (use 127.0.0.1 for local testing)
 
 EXAMPLES:
   # Run interactive setup
@@ -454,12 +459,11 @@ EXAMPLES:
   kallyai-mcp-server
 
   # Start HTTP server
-  TRANSPORT=http PORT=3000 kallyai-mcp-server
+  KALLYAI_HTTP_HOST=127.0.0.1 TRANSPORT=http PORT=3000 kallyai-mcp-server
 
 AUTHENTICATION:
   The server uses OAuth tokens stored in ~/.kallyai_token.json
-  Run --setup to authenticate interactively, or get tokens from:
-  https://kallyai.com/app → Settings → Developer → API Tokens
+  Run --setup to authenticate interactively. Use stdio for reviewed assignments.
 
 DOCUMENTATION:
   https://github.com/Kally-Intelligence-Inc/kallyai-mcp-server
@@ -473,17 +477,7 @@ SUPPORT:
 
   // Handle --version command
   if (args.includes("--version") || args.includes("-v")) {
-    const { readFile } = await import("fs/promises");
-    const { join } = await import("path");
-    const { fileURLToPath } = await import("url");
-    const { dirname } = await import("path");
-
-    const __filename = fileURLToPath(import.meta.url);
-    const __dirname = dirname(__filename);
-    const packageJsonPath = join(__dirname, "../package.json");
-    const packageJson = JSON.parse(await readFile(packageJsonPath, "utf-8"));
-
-    console.log(`kallyai-mcp-server v${packageJson.version}`);
+    console.log(`kallyai-mcp-server v${VERSION}`);
     process.exit(0);
   }
 

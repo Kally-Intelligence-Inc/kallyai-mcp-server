@@ -2,17 +2,12 @@
 
 ## Overview
 
-This is a production-ready MCP (Model Context Protocol) server that enables LLM agents to interact with the KallyAI API - an AI phone assistant service. The server follows MCP best practices and TypeScript SDK patterns.
+The Node server connects an MCP client to the KallyAI executive assistant. The default stdio transport provides the six call and account tools plus four reviewed assignment tools. The optional HTTP transport keeps the six legacy tools.
 
 ## Architecture
 
 ### Technology Stack
-- **Language**: TypeScript 5.7
-- **Framework**: MCP TypeScript SDK 1.6.1
-- **HTTP Client**: Axios 1.7.9
-- **Validation**: Zod 3.23.8
-- **Transport**: stdio (default) and Streamable HTTP
-- **Build**: tsc (TypeScript compiler)
+TypeScript with the MCP SDK, Axios and Zod. See `package-lock.json` for the versions tested together.
 
 ### Project Structure
 ```
@@ -26,6 +21,7 @@ kallyai-mcp-server/
 │   ├── services/
 │   │   └── api-client.ts     # Shared API client and error handling
 │   └── tools/
+│       ├── tasks.ts          # Reviewed assignments, stdio only
 │       ├── calls.ts          # Call management tools
 │       └── user.ts           # User/subscription tools
 ├── dist/                     # Compiled JavaScript (generated)
@@ -36,7 +32,21 @@ kallyai-mcp-server/
 └── .gitignore
 ```
 
-## Implemented Tools
+## Reviewed assignments
+
+`src/tools/tasks.ts` registers four tools in stdio only. [Usage and retry rules](USAGE.md#reviewed-assignments-in-stdio) describe the client contract.
+
+* The process holds up to twelve ten-minute drafts. Each has a random review ID, normalized body, credential fingerprint, timestamp and in-flight flag. No review data is persisted to disk.
+* A form asks for one explicit user decision on that body. Check credentials, expiry and cancellation again before dispatch. A changed token, including a refresh, invalidates the approval. Reject extra input keys and avoid logging request or error payloads.
+* POST `/v1/coordination/message` uses the exact message, optional conversation ID and a stable `Idempotency-Key` derived from the review ID and original timestamp. Only an explicit retry of that review can reuse it. Retain the same body after an uncertain result.
+* GET `/v1/coordination/goals` requests one extra row to establish pagination. GET `/v1/coordination/goals/{id}` and GET `/v1/coordination/history` return allowlisted, bounded fields for one goal or conversation. Check the current credential again before returning any account response. A switch, sign-out or refresh withholds the prior response. Never return pending browser forms or private action payloads.
+* Structured results and their text equivalents include separate service status and failed action indicators. Treat all account content as untrusted. A new task can involve credits and external contact.
+
+### Read-only evaluation
+
+After `npm run build`, use `node test/evaluation-server.mjs` as a private stdio fixture with `test/evaluation.xml`. It exposes only list and detail on nine fictional workshop records. Never run these questions on a customer account. `npm test` verifies the ten answer keys by paging through the records with the MCP SDK. This checks fixture consistency. An actual model assessment requires a separate run.
+
+## Call and account tools
 
 ### 1. kallyai_create_call
 **Purpose**: Create AI phone calls for various tasks
@@ -116,7 +126,7 @@ kallyai-mcp-server/
 ## Design Decisions
 
 ### 1. Code Reusability
-All tools use shared utilities:
+The six call and account tools use shared utilities:
 - **api-client.ts**: Single API request function with consistent error handling
 - **Formatting functions**: Separate functions for markdown/JSON formatting
 - **Error handler**: Centralized error mapping with actionable messages
@@ -129,7 +139,7 @@ Comprehensive error handling with:
 - Suggested next steps in error messages
 
 ### 3. Response Formats
-All tools support dual formats:
+The six call and account tools support dual formats:
 - **Markdown**: Human-readable with headers, lists, clear sections
 - **JSON**: Structured data with complete schema
 
@@ -158,6 +168,12 @@ Full TypeScript strict mode:
 
 The server provides comprehensive coverage of KallyAI's core functionality:
 
+**Assignments in stdio**
+
+- Prepare locally and submit with approval (POST /v1/coordination/message)
+- List or inspect saved work (GET /v1/coordination/goals and GET /v1/coordination/goals/{id})
+- Read the latest reply (GET /v1/coordination/history)
+
 ✅ **Call Management**
 - Create calls (POST /v1/calls)
 - List calls (GET /v1/calls)
@@ -176,48 +192,14 @@ The server provides comprehensive coverage of KallyAI's core functionality:
 ## Authentication
 
 The server supports KallyAI's OAuth2 authentication:
-- Access tokens passed via `access_token` parameter
+- Local sign-in via `--setup` and an owner-only credential file. Tool arguments never carry access tokens.
 - Token validated by API on each request
 - Clear error messages for auth failures
-- Supports all OAuth flows (Authorization Code, Google, Apple)
+- The CLI sign-in and the hosted ChatGPT grant are separate.
 
-## Quality Checklist
+## Verification
 
-### Strategic Design
-- ✅ Tools enable complete workflows (make calls, check status, review transcripts)
-- ✅ Tool names follow MCP conventions (kallyai_action_resource)
-- ✅ Response formats optimize for both human and programmatic use
-- ✅ Error messages guide users toward solutions
-- ✅ Comprehensive tool descriptions with examples
-
-### Implementation Quality
-- ✅ All tools use registerTool with complete configuration
-- ✅ All tools have title, description, inputSchema, annotations
-- ✅ Annotations correctly set based on operation type
-- ✅ All inputs validated with Zod schemas using .strict()
-- ✅ Zod schemas have descriptive error messages
-- ✅ Comprehensive descriptions with schema documentation
-- ✅ Clear, actionable error messages
-
-### TypeScript Quality
-- ✅ Interfaces defined for all data structures
-- ✅ Strict TypeScript enabled in tsconfig.json
-- ✅ No use of `any` type
-- ✅ All async functions have Promise<T> return types
-- ✅ Proper type guards for error handling
-
-### Code Quality
-- ✅ Pagination properly implemented
-- ✅ CHARACTER_LIMIT checking with truncation
-- ✅ Common functionality extracted (api-client, formatters)
-- ✅ Consistent return types
-- ✅ DRY principle followed
-
-### Testing and Build
-- ✅ npm run build completes successfully
-- ✅ dist/index.js created and executable
-- ✅ Server runs: node dist/index.js
-- ✅ All imports resolve correctly
+Run `npm ci` and `npm test`. The tests start the built server over both transports, exercise form elicitation with an SDK client, and inspect serialized API requests with a test adapter. They use no customer credentials and dispatch no real tasks.
 
 ## Transport Options
 
@@ -228,9 +210,9 @@ node dist/index.js
 ```
 
 ### Streamable HTTP
-For remote deployment:
+For isolated local testing of the legacy tools only:
 ```bash
-TRANSPORT=http PORT=3000 node dist/index.js
+KALLYAI_HTTP_HOST=127.0.0.1 TRANSPORT=http PORT=3000 node dist/index.js
 ```
 
 ## Testing
@@ -261,11 +243,7 @@ Potential additions based on usage:
 ## Maintenance
 
 ### Dependencies
-All dependencies pinned to specific versions:
-- @modelcontextprotocol/sdk: ^1.6.1
-- axios: ^1.7.9
-- zod: ^3.23.8
-- express: ^4.21.2
+Use `npm ci` with the checked-in lockfile. The assignment tools use the MCP SDK form API. The locked `open` dependency for CLI setup requires Node 20 or later.
 
 ### Updates
 To update dependencies:
@@ -283,12 +261,9 @@ Can be published to npm for easy installation:
 npm install kallyai-mcp-server
 ```
 
-### As a Service
-Can be deployed as an HTTP service:
-- Cloud Run
-- AWS Lambda
-- Azure Functions
-- Any Node.js hosting platform
+### Hosting
+
+The Node server uses a local credential file. Keep it isolated per user. Do not expose a shared HTTP process to untrusted clients.
 
 ## Compliance
 
@@ -302,7 +277,7 @@ The implementation follows:
 
 ## License
 
-MIT
+[Kally Intelligence, Inc. Software License Agreement](LICENSE)
 
 ## Support
 

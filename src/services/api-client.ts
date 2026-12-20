@@ -3,7 +3,7 @@
  */
 
 import axios, { AxiosError, AxiosRequestConfig } from "axios";
-import { API_BASE_URL } from "../constants.js";
+import { API_BASE_URL, USER_AGENT } from "../constants.js";
 import type { ErrorResponse } from "../types.js";
 
 /**
@@ -23,7 +23,7 @@ export async function makeApiRequest<T>(
     headers: {
       "Content-Type": "application/json",
       "Accept": "application/json",
-      "User-Agent": "ChatGPT-User KallyAI-MCP/1.0",
+      "User-Agent": USER_AGENT,
     },
   };
 

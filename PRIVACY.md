@@ -1,28 +1,16 @@
 # Privacy Policy for KallyAI MCP Server
 
-**Last Updated**: January 25, 2026
+**Last Updated**: December 20, 2026
 
 ## Overview
 
-The KallyAI MCP Server is a connector that enables Claude AI to interact with the KallyAI API for making AI-powered phone calls. This privacy policy describes how the connector handles user data.
+The KallyAI MCP Server connects your chosen MCP host to the KallyAI executive assistant. Requests can involve research, email, coordination, follow-up, calls or account records.
 
-## Data Collection and Storage
+## Data handling
 
-### What We Collect
+The connector reads and can refresh OAuth tokens in the local file `~/.kallyai_token.json`. The stdio connector temporarily holds the draft message, optional conversation identifier, category, request ID, timing, review state and a credential fingerprint in process memory. An unused preview expires after ten minutes. Preparation returns the text to your host. It can refresh authentication without sending the assignment to KallyAI.
 
-The KallyAI MCP Server does NOT collect or store any user data. The connector operates as a pass-through service that:
-
-1. **Authentication Tokens**: Reads OAuth2 tokens from the local file `~/.kallyai_token.json` stored on your device
-2. **API Requests**: Forwards your requests to the KallyAI API (api.kallyai.com)
-3. **API Responses**: Returns responses from the KallyAI API to Claude
-
-### What We Don't Collect
-
-- Conversation history with Claude
-- Personal information
-- Call recordings or transcripts (beyond what's required by the KallyAI API)
-- Usage analytics
-- Telemetry data
+Your host may have its own history and retention settings. Review those settings before providing personal details. Keep passwords, full card numbers and credentials out of requests.
 
 ## Data Transmission
 
@@ -35,21 +23,16 @@ All communication with the KallyAI API uses:
 
 ### Data Flow
 
-1. **Claude** → **MCP Server** → **KallyAI API**
-2. Your requests pass through the connector but are not logged or stored
-3. Responses are returned directly to Claude without modification
+1. The host supplies a request to the connector. To submit a prepared assignment, the host must obtain approval in a form showing the exact request.
+2. The connector sends the approved assignment and optional conversation identifier to KallyAI. The existing call and account tools make their own API requests.
+3. The host receives results, which may include the text of saved replies, summaries, statuses or call records.
 
-## Third-Party Services
+## KallyAI API
 
-### KallyAI API
-
-When you use this connector, your data is sent to the KallyAI API:
-- **Service**: KallyAI Phone Assistant API
-- **URL**: https://api.kallyai.com
-- **Privacy Policy**: https://kallyai.com/privacy-policy
-- **Purpose**: To execute AI phone calls on your behalf
+For service data handling see [KallyAI’s privacy policy](https://kallyai.com/privacy-policy). The connector uses https://api.kallyai.com to submit work and retrieve account results.
 
 The KallyAI API may collect:
+- Submitted messages, conversation identifiers, task records and results
 - Phone numbers you call
 - Call transcripts and recordings
 - Usage statistics
@@ -63,8 +46,8 @@ Please review the [KallyAI Privacy Policy](https://kallyai.com/privacy-policy) f
 
 - Authentication tokens are stored locally in `~/.kallyai_token.json`
 - File permissions are set to 0o600 (owner read/write only)
-- Tokens are never transmitted except to the KallyAI API
-- Tokens can be deleted by removing the file or running `kallyai logout`
+- Sign-in returns the session through the local browser callback. The connector uses the stored credentials with the KallyAI API. Keep callback URLs private.
+- To disconnect locally, stop the connector and remove its credential file. This does not revoke a remote session.
 
 ## User Rights
 

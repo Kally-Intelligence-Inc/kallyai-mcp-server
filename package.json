@@ -1,7 +1,7 @@
 {
   "name": "kallyai-mcp-server",
-  "version": "1.1.1",
-  "description": "MCP server for KallyAI API - AI phone assistant integration. Make restaurant reservations, schedule appointments, and handle phone calls through Claude AI.",
+  "version": "1.2.0",
+  "description": "KallyAI executive assistant for US research, email, scheduling, follow-up, and calls. Review assignments before submission.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
@@ -20,20 +20,21 @@
     "start": "node dist/index.js",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "test": "npm run build && node --test test/*.test.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.6.1",
-    "axios": "^1.7.9",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "axios": "^1.22.0",
     "cors": "^2.8.6",
-    "express": "^4.21.2",
-    "express-rate-limit": "^8.2.1",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.6",
     "helmet": "^8.1.0",
     "open": "^11.0.0",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
@@ -55,7 +56,11 @@
     "calls",
     "reservation",
     "appointment",
-    "scheduling"
+    "scheduling",
+    "research",
+    "coordination",
+    "executive-assistant",
+    "email"
   ],
   "author": {
     "name": "KallyAI",
@@ -69,6 +74,8 @@
     "LICENSE",
     "PRIVACY.md",
     "USAGE.md",
-    "IMPLEMENTATION.md"
+    "IMPLEMENTATION.md",
+    "SETUP.md",
+    "manifest.json"
   ]
 }

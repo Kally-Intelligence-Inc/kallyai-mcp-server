@@ -1,216 +1,30 @@
-# KallyAI MCP Server Setup Guide
+# Connect your KallyAI account
 
-This guide walks you through the interactive authentication setup for the KallyAI MCP Server.
+Use a private computer and a trusted desktop MCP host. The Node connector operates as one signed-in US user. The example configuration uses stdio. The four assignment tools are available from version 1.2.0.
 
-## Quick Setup
+## Before you start
 
-The easiest way to authenticate is using the interactive setup command:
+Use Node.js 20 or later. Run the setup command in your own terminal. If you are checking an unpublished source build, run `npm ci`, `npm run build` and `node dist/index.js --setup` in the repository instead of using the registry.
 
 ```bash
+npx kallyai-mcp-server --version
 npx kallyai-mcp-server --setup
 ```
 
-This will:
-1. Open the KallyAI web app in your browser
-2. Guide you through signing in or creating an account
-3. Help you generate and save your API token
-4. Verify the token works
-5. Save it securely to `~/.kallyai_token.json`
+1. Check the account before agreeing to replace a previous sign-in. Declining keeps the previous credentials.
+2. Follow the browser sign-in. Finish on the same machine within three minutes. The browser returns to a temporary listener on `127.0.0.1`.
+3. Wait for the terminal to verify account access and confirm that it saved the session. The connector uses `~/.kallyai_token.json` with owner-only permissions. Never paste the callback URL, file contents, password or token into chat or tool arguments.
+4. Configure the local MCP host and restart it. For a checkout, use `node` and an absolute path to the built `dist/index.js`. For an installed package, use the example in the [README](README.md#quick-start).
 
-## Step-by-Step Instructions
+## Check without contacting anyone
 
-### 1. Run Setup Command
+Ask the host to list the available tools. Ten should appear over stdio. Ask it to **prepare only** a comparison of two fictional quotes. The local preview reports whether the host supports an approval form. No submission is needed to verify discovery.
 
-```bash
-npx kallyai-mcp-server --setup
-```
-
-You'll see a welcome screen:
-
-```
-╔═══════════════════════════════════════════════════════════════╗
-║                                                               ║
-║              🚀 KallyAI MCP Server Setup 🚀                  ║
-║                                                               ║
-║  Welcome! Let's get you authenticated to use KallyAI.        ║
-║                                                               ║
-╚═══════════════════════════════════════════════════════════════╝
-```
-
-### 2. Browser Opens Automatically
-
-The setup will open https://kallyai.com/app in your default browser.
-
-**If the browser doesn't open:**
-- Manually open the URL shown in the terminal
-- Continue with the next steps
-
-### 3. Sign In or Create Account
-
-In the KallyAI web app:
-- **Existing users**: Sign in with your credentials
-- **New users**: Create a free account (no credit card required for trial)
-
-### 4. Generate API Token
-
-Once signed in:
-1. Go to **Settings** → **Developer** → **API Tokens**
-2. Click **Create New Token** or copy an existing token
-3. The token will be shown as a JSON object:
-
-```json
-{
-  "access_token": "eyJ...",
-  "refresh_token": "eyJ...",
-  "expires_in": 3600
-}
-```
-
-### 5. Paste Token in Terminal
-
-Return to your terminal and paste the entire JSON object when prompted:
-
-```
-🔑 Paste your token JSON here:
-```
-
-### 6. Verification
-
-The setup will verify your token by making a test API call. You'll see:
-
-```
-🔍 Verifying token...
-✅ Authentication successful!
-📊 Plan: trial (active)
-```
-
-### 7. Token Saved
-
-Your token is saved securely:
-
-```
-💾 Token saved to: /Users/yourname/.kallyai_token.json
-🔒 File permissions: 600 (owner read/write only)
-```
-
-## Manual Setup (Alternative)
-
-If you prefer to set up manually without the interactive flow:
-
-1. Get your token from https://kallyai.com/app → Settings → Developer → API Tokens
-
-2. Create `~/.kallyai_token.json` manually:
-
-```json
-{
-  "access_token": "your_access_token_here",
-  "refresh_token": "your_refresh_token_here",
-  "expires_at": 1234567890
-}
-```
-
-3. Set secure permissions:
-
-```bash
-chmod 600 ~/.kallyai_token.json
-```
-
-## Token Security
-
-The token file is stored with **0600 permissions** (read/write for owner only) to protect your credentials.
-
-**Security best practices:**
-- Never share your token file
-- Don't commit tokens to version control
-- Regenerate tokens if compromised
-- The MCP server will automatically refresh expired tokens
+A host without form elicitation can prepare a preview and read saved work. Copy the text into the [app](https://kallyai.com/app) if you want to review it there. The site cannot fetch a draft from another process. A direct call is a separate action that needs specific permission.
 
 ## Troubleshooting
 
-### "Token verification failed"
-
-**Cause**: The token may be invalid or expired.
-
-**Solution**:
-1. Get a fresh token from https://kallyai.com/app
-2. Run setup again: `npx kallyai-mcp-server --setup`
-
-### "Invalid token format"
-
-**Cause**: The JSON was not copied completely or is malformed.
-
-**Solution**:
-- Make sure you copied the **entire** JSON object
-- Include the opening `{` and closing `}`
-- Don't add or remove any fields
-
-### "Token file has insecure permissions"
-
-**Cause**: The file permissions are too open (e.g., world-readable).
-
-**Solution**:
-```bash
-chmod 600 ~/.kallyai_token.json
-```
-
-### "Could not open browser automatically"
-
-**Cause**: The system doesn't have a default browser configured or permission was denied.
-
-**Solution**:
-- Manually open https://kallyai.com/app in any browser
-- Continue with the setup flow
-
-### Re-running Setup
-
-If you want to replace your existing token:
-
-```bash
-npx kallyai-mcp-server --setup
-```
-
-The setup will ask if you want to overwrite the existing token:
-
-```
-⚠️  Found existing token at: /Users/yourname/.kallyai_token.json
-
-Do you want to overwrite it? (yes/no):
-```
-
-Type `yes` to continue with a new token.
-
-## Command Line Options
-
-```bash
-# Interactive setup
-npx kallyai-mcp-server --setup
-npx kallyai-mcp-server -s
-
-# Show help
-npx kallyai-mcp-server --help
-npx kallyai-mcp-server -h
-
-# Show version
-npx kallyai-mcp-server --version
-npx kallyai-mcp-server -v
-
-# Start MCP server (normal operation)
-npx kallyai-mcp-server
-```
-
-## Next Steps
-
-After completing setup:
-
-1. **Configure Claude Desktop**: Add the MCP server to your Claude Desktop config
-2. **Restart Claude Desktop**: Quit and reopen the application
-3. **Start using**: Try "Call a restaurant and make a reservation"
-
-See [README.md](README.md) for full installation and usage instructions.
-
-## Support
-
-Need help?
-- Email: support@kallyintelligence.com
-- Issues: https://github.com/Kally-Intelligence-Inc/kallyai-mcp-server/issues
-- Documentation: https://github.com/Kally-Intelligence-Inc/kallyai-mcp-server
+- If the browser did not open, use the sign-in link printed by your own terminal on the same computer. Start again if it expired.
+- If the connection has been revoked, sign in again using `--setup`. Check the original account for any pending work before retrying. Changing credentials invalidates earlier previews.
+- If the host shows only six tools, check the installed version and transport. Legacy Node HTTP has no assignment tools. Hosted ChatGPT and registered calls clients have their own permissions.
+- Use [the review and retry guide](USAGE.md#reviewed-assignments-in-stdio) if a submission has an uncertain outcome. Avoid duplicate requests.
